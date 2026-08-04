@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Final Downloader</title>
+  <style>
+    body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f5f7fb;color:#0f172a}
+    .wrap{max-width:1100px;margin:0 auto;padding:32px}
+    .hero,.card{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+    .hero{padding:28px 30px;margin-bottom:18px}
+    .grid{display:grid;grid-template-columns:1.4fr .9fr;gap:18px}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr}.wrap{padding:16px}}
+    .card{padding:22px}
+    input,button,select{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #dbe3ef}
+    input{width:100%;box-sizing:border-box}
+    button{background:#2563eb;color:#fff;border:none;cursor:pointer}
+    button.secondary{background:#e2e8f0;color:#0f172a}
+    .row{display:flex;gap:10px;align-items:center}
+    .list{margin-top:12px;display:grid;gap:10px}
+    .item{padding:12px 14px;border:1px solid #e5e7eb;border-radius:12px;display:flex;justify-content:space-between;gap:12px}
+    .muted{color:#64748b}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1 style="margin:0 0 8px">Final Downloader</h1>
+      <div class="muted">Professional web downloader for videos, audio, and playlists.</div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <label>Video or playlist URL</label>
+        <div class="row" style="margin-top:10px">
+          <input id="url" placeholder="Paste link here">
+          <button onclick="fetchFormats()">Fetch formats</button>
+        </div>
+        <div id="formats" class="list"></div>
+      </div>
+      <div class="card">
+        <label>Save location</label>
+        <input id="save_dir" style="margin-top:10px" placeholder="Downloads folder">
+        <div class="row" style="margin-top:12px">
+          <button class="secondary" onclick="downloadSelected()">Download</button>
+        </div>
+        <div id="playlist" class="list" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let currentFormats = [];
+    let currentPlaylist = [];
+    let selectedFormat = "";
+    async function fetchFormats() {
+      const url = document.getElementById("url").value.trim();
+      const res = await fetch("/api/fetch", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({url})});
+      const data = await res.json();
+      currentFormats = data.formats || [];
+      currentPlaylist = data.playlist || [];
+      renderFormats();
+      renderPlaylist();
+    }
+    function renderFormats() {
+      const el = document.getElementById("formats");
+      el.innerHTML = "";
+      currentFormats.forEach(fmt => {
+        const item = document.createElement("div");
+        item.className = "item";
+        item.innerHTML = `<span>${fmt.label}</span><button class="secondary">Use</button>`;
+        item.querySelector("button").onclick = () => { selectedFormat = fmt.format_id; };
+        el.appendChild(item);
+      });
+    }
+    function renderPlaylist() {
+      const el = document.getElementById("playlist");
+      el.innerHTML = currentPlaylist.length ? "<strong>Playlist items</strong>" : "";
+      currentPlaylist.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "muted";
+        div.textContent = p.title;
+        el.appendChild(div);
+      });
+    }
+    async function downloadSelected() {
+      const url = document.getElementById("url").value.trim();
+      const save_dir = document.getElementById("save_dir").value.trim();
+      if (!selectedFormat) return alert("Choose a format first");
+      if (!url) return alert("Enter a URL first");
+      const res = await fetch(`/download?url=${encodeURIComponent(url)}&format_id=${encodeURIComponent(selectedFormat)}&save_dir=${encodeURIComponent(save_dir)}`);
+      if (!res.ok) alert("Download failed");
+      else alert("Download started");
+    }
+  </script>
+</body>
+</html>
